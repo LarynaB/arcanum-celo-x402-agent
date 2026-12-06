@@ -33,4 +33,20 @@ curl -H "X-PAYMENT-TX: 0x<your_celo_tx_hash>" http://localhost:8010/api/scan?mod
 - **Demo Video (<= 3 min)**: https://youtu.be/GjeuTod27mQ
 
 ## License
+## Altana Smart Agentic Wallets Track
+
+In [`altana/run_altana_flow.mjs`](altana/run_altana_flow.mjs), we integrate `@altananetwork/sdk` (`createClient({ chains: [CELO], appCode: "celo_f15a73f8eb27" })`) with `viem` on **Celo Mainnet (Chain ID 42220)** to demonstrate bounded, revocable autonomous x402 payments:
+
+- **Altana Smart Wallet (EIP-7702):** `0xa814d076B5Be618B783A39C9791D3b7be75Ac960`
+- **Session Key Policy:**
+  - **Spend Cap:** `0.05 USDC / day` (`50_000n` micro-USDC)
+  - **Call Allowlist:** `0xcebA9300f2b948710d2653dD7B07f33A8B32118C` (`USDC`) `transfer(address,uint256)` only
+  - **Expiry:** `24 hours`
+- **Verified Celo Mainnet Transactions (`celo.blockscout.com`):**
+  - **Fund Altana Wallet (25 CELO, ERC-8021 tagged):** [`0x49ab3260ec57b75968f9628f0ddd41262f8b4a4ee59808793ace733619aee11a`](https://celo.blockscout.com/tx/0x49ab3260ec57b75968f9628f0ddd41262f8b4a4ee59808793ace733619aee11a)
+  - **Fund Altana Wallet (USDC, ERC-8021 tagged):** [`0x6029e54c945ee1482e691fae2384f44bf9a5e15c5744f886bd04067f1255857e`](https://celo.blockscout.com/tx/0x6029e54c945ee1482e691fae2384f44bf9a5e15c5744f886bd04067f1255857e)
+  - **Grant Scoped Session Key:** [`0x0186ae04ca3ed9b01768bc73a0a9fffd5285e8693aacbb6cab93291bfa9513fe`](https://celo.blockscout.com/tx/0x0186ae04ca3ed9b01768bc73a0a9fffd5285e8693aacbb6cab93291bfa9513fe) (`status=ok`, block `84649944`)
+  - **Execute 0.01 USDC x402 Payment to Agent Wallet (`0xcE0d...0162`) via Session Key:** [`0x70586452c9cdc3d50069957a285abbab4756f5246f78b14f3d835a9fc4105923`](https://celo.blockscout.com/tx/0x70586452c9cdc3d50069957a285abbab4756f5246f78b14f3d835a9fc4105923) (`status=ok`, block `84649962`)
+  - **Revoke Session Key On-Chain:** [`0x163f4f6bc37691a00bef958dbc6e4ff7923878a37d28e0aed79b6573abc77cb4`](https://celo.blockscout.com/tx/0x163f4f6bc37691a00bef958dbc6e4ff7923878a37d28e0aed79b6573abc77cb4) (`status=ok`, block `84649966`)
+
 MIT — see [LICENSE](LICENSE).
