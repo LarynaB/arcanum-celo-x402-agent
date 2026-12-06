@@ -69,4 +69,16 @@ In [`altana/run_altana_flow.mjs`](altana/run_altana_flow.mjs), we integrate `@al
   - **Execute 0.01 USDC x402 Payment to Agent Wallet (`0xcE0d...0162`) via Session Key:** [`0x70586452c9cdc3d50069957a285abbab4756f5246f78b14f3d835a9fc4105923`](https://celo.blockscout.com/tx/0x70586452c9cdc3d50069957a285abbab4756f5246f78b14f3d835a9fc4105923) (`status=ok`, block `84649962`)
   - **Revoke Session Key On-Chain:** [`0x163f4f6bc37691a00bef958dbc6e4ff7923878a37d28e0aed79b6573abc77cb4`](https://celo.blockscout.com/tx/0x163f4f6bc37691a00bef958dbc6e4ff7923878a37d28e0aed79b6573abc77cb4) (`status=ok`, block `84649966`)
 
+## Textile FX Stablecoin Corridors Track
+
+In [`textile/run_textile_fx.mjs`](textile/run_textile_fx.mjs), our Celo Agent wallet (`0xcE0dA0948d8fA0B7f91114556402Ea4Fd8750162`) autonomously executes a 2-hop non-custodial FX corridor on **Celo Mainnet (`42220`)** via the **Textile FX v2 RFQ API** (`https://api.textilecredit.com/v2/rfq/request`) using EIP-712 `TakerControl` proof-of-control signing and Textile's on-chain `LimitOrderReactor` (`0xa9AA0a64769cBed4d3B1Ceb4Df01CdE915C235b3`). Every approval and settlement transaction carries our ERC-8021 attribution suffix (`celo_f15a73f8eb27`).
+
+- **Verified Celo Mainnet Transactions (`celo.blockscout.com` — all `status=ok`, `has_8021=true`):**
+  - **Hop 1 (`2.5 CELO → 0.114070 USDT`, RFQ `rfq_C9PxRwIDW7O7cfqb`):**
+    - Approval: [`0xff7853054809251b1b629404033fe46b332b88965a9648aee63c0231c700b0e5`](https://celo.blockscout.com/tx/0xff7853054809251b1b629404033fe46b332b88965a9648aee63c0231c700b0e5) (`block 84653195`)
+    - Swap: [`0xc592566a66f952159459f0aacde33456803de5e5ba46ab52b4aef52ad89822e9`](https://celo.blockscout.com/tx/0xc592566a66f952159459f0aacde33456803de5e5ba46ab52b4aef52ad89822e9) (`block 84653196`)
+  - **Hop 2 (`0.11 USDT → 2.4074 CELO`, RFQ `rfq_cvnuNdRH4RR7lm-m`):**
+    - Approval: [`0x782a84e1e0a42bac585c5f895cd56fc2ccd3ffffccc52a1c77fc91f7cadafa33`](https://celo.blockscout.com/tx/0x782a84e1e0a42bac585c5f895cd56fc2ccd3ffffccc52a1c77fc91f7cadafa33) (`block 84653199`)
+    - Swap: [`0x9d96cc3d90cc44eed83e5176cb1c20e831d8e6854abff5aa77d1b727dffbb33c`](https://celo.blockscout.com/tx/0x9d96cc3d90cc44eed83e5176cb1c20e831d8e6854abff5aa77d1b727dffbb33c) (`block 84653201`)
+
 MIT — see [LICENSE](LICENSE).

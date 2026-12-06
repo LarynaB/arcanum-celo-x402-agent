@@ -1,0 +1,10 @@
+{
+  "name": "arcanum-celo-textile-fx",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@celo/attribution-tags": "^0.7.0",
+    "viem": "^2.58.10"
+  }
+}
