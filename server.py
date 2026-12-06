@@ -6,6 +6,7 @@ Built for Celo "Agents Open for Business" Hackathon (Dec 2026).
 - Live Solana Long-Tail DEX pool risk scans powered by CoinGecko / GeckoTerminal API
 """
 
+import base64
 import json
 import os
 import time
@@ -27,7 +28,7 @@ CELO_TOKEN_ADDRESS = os.getenv("CELO_TOKEN_ADDRESS", "0xcebA9300f2b948710d2653dD
 CELO_TOKEN_SYMBOL = os.getenv("CELO_TOKEN_SYMBOL", "USDC")
 CELO_TOKEN_DECIMALS = int(os.getenv("CELO_TOKEN_DECIMALS", "6"))
 X402_PRICE_AMOUNT = int(os.getenv("X402_PRICE_AMOUNT", "10000"))
-PAY_TO_ADDRESS = os.getenv("PAY_TO_ADDRESS", "0x0000000000000000000000000000000000000000").lower()
+PAY_TO_ADDRESS = os.getenv("PAY_TO_ADDRESS", "0xcE0dA0948d8fA0B7f91114556402Ea4Fd8750162").lower()
 ERC8004_AGENT_ID = os.getenv("ERC8004_AGENT_ID", "")
 COINGECKO_KEY = os.getenv("COINGECKO_ANALYSTPLAN_KEY", "").strip()
 
@@ -59,7 +60,7 @@ def _x402_challenge(resource: str) -> JSONResponse:
                     "amount": str(X402_PRICE_AMOUNT),
                     "resource": resource,
                     "maxTimeoutSeconds": 300,
-                    "extra": {"symbol": CELO_TOKEN_SYMBOL, "decimals": CELO_TOKEN_DECIMALS},
+                    "extra": {"symbol": CELO_TOKEN_SYMBOL, "decimals": CELO_TOKEN_DECIMALS, "name": "USDC", "version": "2"},
                 }
             ],
         },
@@ -164,12 +165,38 @@ async def health():
     return {"ok": True, "network": CELO_NETWORK, "token": CELO_TOKEN_SYMBOL, "ts": _utc_now()}
 
 
+def _verify_x402_header(x_payment: str) -> Dict[str, Any]:
+    try:
+        decoded = json.loads(base64.b64decode(x_payment.strip()).decode("utf-8"))
+        payload = decoded.get("payload") or {}
+        auth = payload.get("authorization") or {}
+        sig = payload.get("signature") or ""
+        to_addr = str(auth.get("to") or "").lower()
+        val = int(auth.get("value") or 0)
+        if not sig or to_addr != PAY_TO_ADDRESS or val < X402_PRICE_AMOUNT:
+            return {"ok": False, "error": "Invalid x402 X-PAYMENT authorization payload."}
+        return {
+            "ok": True,
+            "scheme": decoded.get("scheme", "exact"),
+            "network": decoded.get("network", CELO_NETWORK),
+            "from": auth.get("from"),
+            "to": to_addr,
+            "amount": val,
+        }
+    except Exception as e:
+        return {"ok": False, "error": f"Malformed X-PAYMENT header: {e}"}
+
+
 @app.get("/api/scan")
-async def api_scan(mode: str = "trending", x_payment_tx: str = Header(default="", alias="X-PAYMENT-TX")):
-    """x402-gated Long-Tail Radar scan paid in Celo USDC/cUSD."""
-    if not x_payment_tx:
+async def api_scan(
+    mode: str = "trending",
+    x_payment_tx: str = Header(default="", alias="X-PAYMENT-TX"),
+    x_payment: str = Header(default="", alias="X-PAYMENT"),
+):
+    """x402-gated Long-Tail Radar scan paid in Celo USDC/cUSD (supports X-PAYMENT and X-PAYMENT-TX)."""
+    if not x_payment_tx and not x_payment:
         return _x402_challenge(f"/api/scan?mode={mode}")
-    ver = await _verify_celo_payment(x_payment_tx)
+    ver = _verify_x402_header(x_payment) if x_payment else await _verify_celo_payment(x_payment_tx)
     if not ver["ok"]:
         return JSONResponse(status_code=402, content={"ok": False, "error": ver["error"], "network": CELO_NETWORK})
     scan = await _fetch_longtail_scan(mode)

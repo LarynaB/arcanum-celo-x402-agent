@@ -1,7 +1,27 @@
 # Arcanum Celo x402 Radar Agent
 
-**Standalone Pay-Per-Call On-Chain Market Intelligence Agent on Celo Mainnet**  
+**Bounded, revocable autonomous x402 market-intelligence payments on Celo Mainnet — powered by Altana Smart Agentic Wallets, ERC-8004 (`#10278`), and ERC-8021 attribution (`celo_f15a73f8eb27`).**  
 Built for the **Celo "Agents Open for Business" Hackathon (Dec 2026)**.
+
+## Reproduce the Altana flow
+
+- **Named User & Job:** **Raalyn** (crypto trader / LP desk operator) runs an autonomous Long-Tail Radar desk that pays `0.01 USDC` per on-demand DEX pool risk scan without exposing her treasury key.
+- **Key Custody & Authority:** **Raalyn** holds the Altana smart wallet owner/admin key (`CELO_ALTANA_OWNER_KEY` in gitignored `secrets/.env`) for persistent wallet **`0xa814d076B5Be618B783A39C9791D3b7be75Ac960`** and explicitly grants + revokes scoped session keys (`0.05 USDC/day` spend cap, allowlisted only to Celo USDC `transfer(address,uint256)`, `24h` expiry).
+- **x402 + Guaranteed Revocation:** [`altana/run_altana_flow.mjs`](altana/run_altana_flow.mjs) reuses `0xa814...c960`, calls `/api/scan?mode=trending` via Altana's `fetchWithX402` (`HTTP 402` → session-key EIP-3009 authorization → `HTTP 200` with 10 live pools), settles `0.01 USDC` on-chain to agent wallet `0xcE0dA0948d8fA0B7f91114556402Ea4Fd8750162`, and wraps execution in `try / finally` so `revokeSession` always runs.
+
+```bash
+# Terminal 1: start the x402 radar server (PAY_TO_ADDRESS defaults to 0xcE0d...0162)
+cp .env.example .env && python3 server.py
+
+# Terminal 2: run the Altana session-key flow (reuses persistent wallet 0xa814...c960)
+cd altana && npm install && node run_altana_flow.mjs
+```
+
+- **Latest Verified Celo Mainnet Run (`celo.blockscout.com`):**
+  - **Grant Session Key:** [`0xa89a94c0ed8e28796a38bfe3e62aedf8c258e8b51ff6d13b4209f6368ba31e07`](https://celo.blockscout.com/tx/0xa89a94c0ed8e28796a38bfe3e62aedf8c258e8b51ff6d13b4209f6368ba31e07) (`status=ok`, block `84652864`)
+  - **x402 Scan + 0.01 USDC On-Chain Payment (`HTTP 200`, 10 pools):** [`0x739548454748fa9afc8af9f4df92e798d011ec4b35410508b1db35c3dde40d8c`](https://celo.blockscout.com/tx/0x739548454748fa9afc8af9f4df92e798d011ec4b35410508b1db35c3dde40d8c) (`status=ok`, block `84652881`)
+  - **Revoke Session Key (`try/finally`):** [`0x838151ca7903b0b4a576a2a445fde3bc101abfc1eb24d50c3ab1212fe45712d4`](https://celo.blockscout.com/tx/0x838151ca7903b0b4a576a2a445fde3bc101abfc1eb24d50c3ab1212fe45712d4) (`status=ok`, block `84652885`)
+  - **Product Review Issue:** [altananetwork/altana-sdk#196](https://github.com/altananetwork/altana-sdk/issues/196)
 
 ## Overview
 This autonomous service exposes live DEX pool risk & momentum scans behind **HTTP 402 (`x402 v2`)** machine payments settled in **Celo Mainnet USDC / cUSD** (`eip155:42220`), with on-chain ERC-20 `Transfer` receipt verification, single-use replay protection, and an **ERC-8004** Agent Identity manifest at `/.well-known/agent-card.json`.
