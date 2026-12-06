@@ -31,7 +31,7 @@ const TAG = "celo_f15a73f8eb27";
 const TOKENS = {
   CELO: "0x471EcE3750Da237f93B8E339c536989b8978a438",
   USDT: "0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e",
-  cNGN: "0xf6829d7393dAE24509eb1e52eE8e572E2E271a4F",
+  cNGN: "0xf6829d7393dae24509eb1e52ee8e572e2e271a4f",
 };
 
 const ERC20_ABI = parseAbi([
@@ -169,24 +169,24 @@ async function main() {
 
   console.log("Agent Wallet:", account.address, "| ERC-8021 Tag:", TAG);
 
-  // Hop 1: 2.5 CELO -> ~0.115 USDT
+  // Hop 1: 24 CELO -> ~1.09 USDT
   const hop1 = await executeTextileHop({
-    label: "Hop 1: CELO -> USDT (2.5 CELO)",
+    label: "Hop 1: CELO -> USDT (24 CELO)",
     sellToken: TOKENS.CELO,
     buyToken: TOKENS.USDT,
-    sellAmount: 2_500_000_000_000_000_000n,
+    sellAmount: 24_000_000_000_000_000_000n,
     account,
     pubClient,
     walletClient,
     dataSuffix,
   });
 
-  // Hop 2: 0.11 USDT -> CELO (round-trip stablecoin corridor)
+  // Hop 2: 1.00 USDT -> cNGN (USD stablecoin -> Nigerian Naira local stablecoin corridor)
   const hop2 = await executeTextileHop({
-    label: "Hop 2: USDT -> CELO (0.11 USDT)",
+    label: "Hop 2: USDT -> cNGN (1.00 USDT -> Nigerian Naira stablecoin)",
     sellToken: TOKENS.USDT,
-    buyToken: TOKENS.CELO,
-    sellAmount: 110_000n,
+    buyToken: TOKENS.cNGN,
+    sellAmount: 1_000_000n,
     account,
     pubClient,
     walletClient,
@@ -197,7 +197,14 @@ async function main() {
   for (const h of hop1.hashes) await checkBlockscout(`HOP1_${h.label}`, h.hash);
   for (const h of hop2.hashes) await checkBlockscout(`HOP2_${h.label}`, h.hash);
 
-  console.log("\nSUMMARY_JSON:", JSON.stringify({ agent: account.address, hop1, hop2 }));
+  const cngnBal = await pubClient.readContract({
+    address: TOKENS.cNGN,
+    abi: ERC20_ABI,
+    functionName: "balanceOf",
+    args: [account.address],
+  });
+  console.log("\nFINAL_CNGN_BALANCE:", (Number(cngnBal) / 1e6).toFixed(2), "cNGN");
+  console.log("SUMMARY_JSON:", JSON.stringify({ agent: account.address, hop1, hop2, cngn_balance: (Number(cngnBal) / 1e6).toFixed(2) }));
 }
 
 main().catch((err) => {
