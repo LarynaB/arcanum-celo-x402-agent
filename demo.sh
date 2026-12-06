@@ -76,16 +76,16 @@ echo "  HTTP Status: $HTTP_CODE Payment Required"
 "$PY" -m json.tool /tmp/celo_demo_402.json
 pause_step
 
-banner "STEP 3 / 4 — PAY 0.01 USDC ON CELO MAINNET FROM PAYER -> AGENT"
+banner "STEP 3 / 4 — PAY 0.01 USDC ON CELO MAINNET FROM PAYER -> AGENT (ERC-8021 TAGGED)"
 TX_HASH=$("$PY" -c '
-import os, time
+import os, sys
 from pathlib import Path
-import httpx
-from eth_account import Account
 from eth_abi import encode
 from eth_utils import keccak
 
-RPC = "https://forno.celo.org"
+sys.path.insert(0, "'"$DIR"'")
+from celo_tx import send_tagged_tx
+
 USDC = "0xcebA9300f2b948710d2653dD7B07f33A8B32118C"
 AGENT_ADDR = "0xcE0dA0948d8fA0B7f91114556402Ea4Fd8750162"
 
@@ -100,29 +100,9 @@ if not pk:
 if not pk:
     raise SystemExit("CELO_PAYER_PRIVATE_KEY not set")
 
-payer = Account.from_key(pk)
-with httpx.Client(timeout=20.0) as c:
-    nonce = int(c.post(RPC, json={"jsonrpc":"2.0","id":1,"method":"eth_getTransactionCount","params":[payer.address,"pending"]}).json()["result"], 16)
-    gp = int(c.post(RPC, json={"jsonrpc":"2.0","id":2,"method":"eth_gasPrice","params":[]}).json()["result"], 16)
-    tdata = "0x" + (keccak(text="transfer(address,uint256)")[:4] + encode(["address","uint256"], [AGENT_ADDR, 10000])).hex()
-    tag = os.getenv("CELO_ATTRIBUTION_TAG", "celo_f15a73f8eb27").strip()
-    if tag:
-        tb = tag.encode("ascii")
-        erc8021_suffix = tb.hex() + f"{len(tb):02x}" + "00" + ("8021" * 8)
-        tdata = tdata + erc8021_suffix
-    est = int(c.post(RPC, json={"jsonrpc":"2.0","id":3,"method":"eth_estimateGas","params":[{"from":payer.address,"to":USDC,"data":tdata}]}).json()["result"], 16)
-    tx = {"chainId": 42220, "nonce": nonce, "to": USDC, "value": 0, "gas": int(est * 1.25), "gasPrice": int(gp * 1.15), "data": tdata}
-    signed = payer.sign_transaction(tx)
-    raw = signed.raw_transaction.hex()
-    if not raw.startswith("0x"):
-        raw = "0x" + raw
-    h = c.post(RPC, json={"jsonrpc":"2.0","id":4,"method":"eth_sendRawTransaction","params":[raw]}).json()["result"]
-    for _ in range(25):
-        time.sleep(2)
-        rr = c.post(RPC, json={"jsonrpc":"2.0","id":5,"method":"eth_getTransactionReceipt","params":[h]}).json()
-        if rr.get("result"):
-            break
-    print(h)
+tdata = "0x" + (keccak(text="transfer(address,uint256)")[:4] + encode(["address","uint256"], [AGENT_ADDR, 10000])).hex()
+h, _ = send_tagged_tx(pk, to=USDC, data=tdata)
+print(h)
 ')
 echo "  Paid 0.01 USDC on Celo Mainnet!"
 echo "  TX Hash  : $TX_HASH"
