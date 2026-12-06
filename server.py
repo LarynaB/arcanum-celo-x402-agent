@@ -34,7 +34,27 @@ COINGECKO_KEY = os.getenv("COINGECKO_ANALYSTPLAN_KEY", "").strip()
 
 # ERC-20 Transfer(address,address,uint256) topic0
 TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
-USED_TX_HASHES: Set[str] = set()
+RECEIPTS_FILE = Path(__file__).resolve().parent / "receipts.json"
+
+
+def _load_used_tx_hashes() -> Set[str]:
+    if RECEIPTS_FILE.exists():
+        try:
+            data = json.loads(RECEIPTS_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, list):
+                return {str(x).lower() for x in data}
+        except Exception:
+            pass
+    return set()
+
+
+def _save_used_tx_hashes(hashes: Set[str]) -> None:
+    tmp = RECEIPTS_FILE.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(sorted(hashes), indent=2) + "\n", encoding="utf-8")
+    tmp.replace(RECEIPTS_FILE)
+
+
+USED_TX_HASHES: Set[str] = _load_used_tx_hashes()
 
 app = FastAPI(title="Arcanum Celo x402 Radar Agent", version="1.0.0")
 
@@ -96,6 +116,7 @@ async def _verify_celo_payment(tx_hash: str) -> Dict[str, Any]:
             amount = int(log.get("data", "0x0"), 16)
             if amount >= X402_PRICE_AMOUNT:
                 USED_TX_HASHES.add(tx_hash)
+                _save_used_tx_hashes(USED_TX_HASHES)
                 return {"ok": True, "tx_hash": tx_hash, "amount": amount, "block": receipt.get("blockNumber")}
 
     return {"ok": False, "error": f"No qualifying {CELO_TOKEN_SYMBOL} Transfer >= {X402_PRICE_AMOUNT} to {PAY_TO_ADDRESS} found in receipt."}
