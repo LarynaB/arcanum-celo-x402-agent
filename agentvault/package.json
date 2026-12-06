@@ -1,0 +1,11 @@
+{
+  "name": "arcanum-celo-agentvault",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@agentvault/playwright": "https://app.agentvault.io/sdk/agentvault-playwright.tgz",
+    "@celo/attribution-tags": "^0.7.0",
+    "viem": "^2.58.10"
+  }
+}

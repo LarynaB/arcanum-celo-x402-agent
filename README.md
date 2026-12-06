@@ -115,4 +115,17 @@ curl -X POST http://127.0.0.1:8010/api/corridor \
 - **Local Currency Payout (`1,000.00 cNGN` → Raalyn `0x78b9...23F5`):**
   - Transfer: [`0xf3e00564a45f4bba9dc8cfe757fc0768106063d3cba4cee23e0d44d35ad796c6`](https://celo.blockscout.com/tx/0xf3e00564a45f4bba9dc8cfe757fc0768106063d3cba4cee23e0d44d35ad796c6) (`block 84655476`)
 
+## Agent Vault: Online & Onchain Checkout Track
+
+In [`agentvault/run_agentvault_flow.mjs`](agentvault/run_agentvault_flow.mjs), we integrate **`@agentvault/playwright`** (`wss://proxy.agentvault.io/v1` + `https://api.agentvault.io`) so our agent can:
+1. **Online TEE-Proxied Login (zero raw credentials):** Fetches mock tokens via `listTokens()` for saved login `herokuapp`, launches the Agent Vault TEE-proxied browser (`session a0e33c94-13f7-4a58-9f2d-2a2c3692ea40`), and signs into `https://the-internet.herokuapp.com/login` where the TEE proxy substitutes the real username/password at fill time (our agent never sees the password; `page.evaluate` is blocked by the TEE).
+2. **Onchain Celo Mainnet x402 Payment:** Calls our live public edge endpoint [`https://arcanumfleet.com/celo/scan?mode=trending`](https://arcanumfleet.com/celo/scan?mode=trending) (`HTTP 402` → pays `0.01 USDC` on Celo Mainnet tagged with ERC-8021 `celo_f15a73f8eb27` → `HTTP 200` with 10 live pools).
+
+- **Verified Celo Mainnet x402 TX (`celo.blockscout.com`):**
+  - [`0x1323dadb81466eb2c9a517ef82a092e9763f128c3324b1a998e209dad52d20dd`](https://celo.blockscout.com/tx/0x1323dadb81466eb2c9a517ef82a092e9763f128c3324b1a998e209dad52d20dd) (`status=ok`, `has_8021=true`, `block 84657608`)
+
+```bash
+cd agentvault && npm install && node run_agentvault_flow.mjs
+```
+
 MIT — see [LICENSE](LICENSE).
