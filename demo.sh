@@ -105,6 +105,9 @@ with httpx.Client(timeout=20.0) as c:
     nonce = int(c.post(RPC, json={"jsonrpc":"2.0","id":1,"method":"eth_getTransactionCount","params":[payer.address,"pending"]}).json()["result"], 16)
     gp = int(c.post(RPC, json={"jsonrpc":"2.0","id":2,"method":"eth_gasPrice","params":[]}).json()["result"], 16)
     tdata = "0x" + (keccak(text="transfer(address,uint256)")[:4] + encode(["address","uint256"], [AGENT_ADDR, 10000])).hex()
+    tag = os.getenv("CELO_ATTRIBUTION_TAG", "celo_f15a73f8eb27").strip()
+    if tag:
+        tdata = tdata + tag.encode("utf-8").hex()
     est = int(c.post(RPC, json={"jsonrpc":"2.0","id":3,"method":"eth_estimateGas","params":[{"from":payer.address,"to":USDC,"data":tdata}]}).json()["result"], 16)
     tx = {"chainId": 42220, "nonce": nonce, "to": USDC, "value": 0, "gas": int(est * 1.25), "gasPrice": int(gp * 1.15), "data": tdata}
     signed = payer.sign_transaction(tx)
