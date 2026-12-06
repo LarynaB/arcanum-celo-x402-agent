@@ -9,6 +9,7 @@ Built for Celo "Agents Open for Business" Hackathon (Dec 2026).
 import base64
 import json
 import os
+import subprocess
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -31,6 +32,7 @@ X402_PRICE_AMOUNT = int(os.getenv("X402_PRICE_AMOUNT", "10000"))
 PAY_TO_ADDRESS = os.getenv("PAY_TO_ADDRESS", "0xcE0dA0948d8fA0B7f91114556402Ea4Fd8750162").lower()
 ERC8004_AGENT_ID = os.getenv("ERC8004_AGENT_ID", "")
 COINGECKO_KEY = os.getenv("COINGECKO_ANALYSTPLAN_KEY", "").strip()
+CORRIDOR_OWNER_KEY = os.getenv("CORRIDOR_OWNER_KEY", "").strip()
 
 # ERC-20 Transfer(address,address,uint256) topic0
 TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
@@ -223,6 +225,32 @@ async def api_scan(
     scan = await _fetch_longtail_scan(mode)
     scan["payment_receipt"] = ver
     return scan
+
+
+@app.post("/api/corridor")
+async def api_corridor(request: Request, x_owner_key: str = Header(default="", alias="X-OWNER-KEY")):
+    """Owner-authenticated Textile FX corridor payout (USD stablecoin -> local stablecoin -> recipient)."""
+    if not CORRIDOR_OWNER_KEY or x_owner_key != CORRIDOR_OWNER_KEY:
+        return JSONResponse(status_code=401, content={"ok": False, "error": "Unauthorized: invalid X-OWNER-KEY."})
+    body = await request.json()
+    amount = str(body.get("amount", "1.00"))
+    currency = str(body.get("currency", "cNGN"))
+    recipient = str(body.get("recipient", "")).strip()
+    if currency not in {"cNGN", "wBRL", "wARS", "IDRX"}:
+        return JSONResponse(status_code=400, content={"ok": False, "error": "Unsupported local currency."})
+    if not recipient.startswith("0x") or len(recipient) != 42:
+        return JSONResponse(status_code=400, content={"ok": False, "error": "Valid 0x recipient address required."})
+    cmd = ["node", str(Path(__file__).resolve().parent / "textile" / "run_textile_fx.mjs"), "--amount", amount, "--currency", currency, "--recipient", recipient]
+    if body.get("payout_only"):
+        cmd.append("--payout-only")
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    if proc.returncode != 0:
+        return JSONResponse(status_code=500, content={"ok": False, "error": proc.stderr.strip() or proc.stdout.strip()})
+    summary = {}
+    for line in proc.stdout.splitlines():
+        if line.startswith("SUMMARY_JSON:"):
+            summary = json.loads(line.split("SUMMARY_JSON:", 1)[1].strip())
+    return {"ok": True, "corridor": summary}
 
 
 @app.get("/", response_class=HTMLResponse)
