@@ -105,7 +105,7 @@ curl -X POST http://127.0.0.1:8010/api/corridor \
 ```
 
 ### Verified Celo Mainnet Corridor & Payout (`celo.blockscout.com` — all `status=ok`, `has_8021=true`)
-- **Named Recipient:** **Raalyn**'s personal Celo address `0x78b9C6B91EB7E5898dc2C0d0896ab374ED0F23F5` (distinct from Agent wallet `0xcE0d...0162`)
+- **Named Recipient:** `0x78b9C6B91EB7E5898dc2C0d0896ab374ED0F23F5` (Raalyn's user wallet — the same wallet that pays for x402 scans in the demo, distinct from Agent wallet `0xcE0d...0162`)
 - **Funding Swap (`24 CELO → 1.103107 USDT`, RFQ `rfq_HgnDYvNbRCGJDDbE`):**
   - Approval: [`0xab10f2cda3b5decd16d7cb65ed10b6663d1cc73b6a24e0837f478ddbc69f603d`](https://celo.blockscout.com/tx/0xab10f2cda3b5decd16d7cb65ed10b6663d1cc73b6a24e0837f478ddbc69f603d) (`block 84653870`)
   - Swap: [`0x8a537ca7e3017b655b6dca1a0c41c289bc23c2876c9ea0de4c17858034b7811b`](https://celo.blockscout.com/tx/0x8a537ca7e3017b655b6dca1a0c41c289bc23c2876c9ea0de4c17858034b7811b) (`block 84653872`)
